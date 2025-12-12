@@ -1,0 +1,14 @@
+# Unity
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Ll]ogs/
+[Uu]serSettings/
+
+# IDEs
+.vs/
+.vscode/
+
+# OS junk
+.DS_Store
+Thumbs.db
