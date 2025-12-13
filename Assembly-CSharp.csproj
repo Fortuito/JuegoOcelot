@@ -1,5 +1,4 @@
 ﻿<Project>
-  <!-- Generated file, do not modify, your changes will be overwritten (use AssetPostprocessor.OnGeneratedCSProject) -->
   <PropertyGroup>
     <BaseIntermediateOutputPath>Temp\obj\$(MSBuildProjectName)</BaseIntermediateOutputPath>
     <IntermediateOutputPath>$(BaseIntermediateOutputPath)</IntermediateOutputPath>
@@ -16,6 +15,7 @@
     <EnableDefaultItems>false</EnableDefaultItems>
     <LangVersion>9.0</LangVersion>
     <RootNamespace></RootNamespace>
+    <ProjectGuid>{D99CD890-68DC-613D-B973-4EE491011CD3}</ProjectGuid>
     <OutputType>Library</OutputType>
     <AssemblyName>Assembly-CSharp</AssemblyName>
     <TargetFramework>netstandard2.1</TargetFramework>
@@ -52,6 +52,9 @@
     <Compile Include="Assets\Scripts\WinLoseButtons.cs" />
     <Compile Include="Assets\Scripts\menusistem.cs" />
     <Compile Include="Assets\Scripts\PlayerColission.cs" />
+    <Compile Include="Assets\Scripts\LIfe.cs" />
+    <Compile Include="Assets\Scripts\SsitemaDeVida\UIPlumaViento.cs" />
+    <Compile Include="Assets\Scripts\SsitemaDeVida\LeafIdleMovement.cs" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Assets\TextMesh Pro\Shaders\TMPro.cginc" />
