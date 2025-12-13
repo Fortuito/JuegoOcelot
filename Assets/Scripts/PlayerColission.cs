@@ -5,41 +5,71 @@ using Unity.VisualScripting;
 
 public class PlayerCollision : MonoBehaviour
 {
-    [Header("Configuración")]
+    [Header("Configuración Perder")]
     public float tiempoEsperaMuerte = 2f;
     public string nombreEscenaPerder = "LoseScene";
-    public float tiempoInvencible = 1.5f; // Tiempo que somos inmunes tras un golpe
+    public float tiempoInvencible = 1.5f;
+
+    [Header("Configuración Ganar")] // --- NUEVO ---
+    public string nombreEscenaGanar = "WinScene"; // El nombre de tu escena de victoria
 
     private Animator animatorHijo;
     private bool estaMuerto = false;
-    private bool esInvencible = false; // Para no recibir daño repetido al instante
-    private Life sistemaVidas; // Referencia al script de la UI
+    private bool esInvencible = false;
+    private Life sistemaVidas;
+    private ItemCollector sistemaItems;
 
     void Start()
-    {
-        animatorHijo = GetComponentInChildren<Animator>();
-        
-        // Buscamos automáticamente el script Life en la escena (está en el Canvas)
-        sistemaVidas = FindAnyObjectByType<Life>();
-
-        if (sistemaVidas == null) Debug.LogError("¡No encontré el script Life en la escena!");
-    }
+{
+    animatorHijo = GetComponentInChildren<Animator>();
+    sistemaVidas = FindAnyObjectByType<Life>();
+    sistemaItems = FindAnyObjectByType<ItemCollector>();
+    
+    if (sistemaItems == null) Debug.LogError("¡No encontré el script ItemCollector!");
+}
 
     private void OnCollisionEnter2D(Collision2D collision)
     {
+        // Lógica de Enemigos/Espinas
         if ((collision.gameObject.CompareTag("Enemy") || collision.gameObject.CompareTag("Spine")) && !estaMuerto)
         {
             RecibirGolpe();
+        }
+
+        // --- NUEVO: DETECTAR VICTORIA ---
+        if (collision.gameObject.CompareTag("Finish"))
+        {
+            GanarNivel();
         }
     }
 
     private void OnTriggerEnter2D(Collider2D collision)
+{
+    // Lógica existente de Enemigos/Espinas...
+    if ((collision.gameObject.CompareTag("Enemy") || collision.gameObject.CompareTag("Spine")) && !estaMuerto)
     {
-        if ((collision.gameObject.CompareTag("Enemy") || collision.gameObject.CompareTag("Spine")) && !estaMuerto)
-        {
-            RecibirGolpe();
-        }
+        RecibirGolpe();
     }
+    
+    // Lógica existente de Victoria...
+    if (collision.gameObject.CompareTag("Finish"))
+    {
+        GanarNivel();
+    }
+
+    // --- NUEVO: RECOGER FRAGMENTOS ---
+    if (collision.gameObject.CompareTag("Fragment"))
+    {
+        // 1. Avisar al sistema de UI para que cambie el número
+        if (sistemaItems != null)
+        {
+            sistemaItems.RecogerFragmento();
+        }
+
+        // 2. Hacer desaparecer el objeto del mundo
+        Destroy(collision.gameObject);
+    }
+}
 
     void RecibirGolpe()
     {
@@ -56,17 +86,24 @@ public class PlayerCollision : MonoBehaviour
             else
             {
                 if (animatorHijo != null) animatorHijo.SetTrigger("isHurt"); 
-
                 StartCoroutine(InvencibilidadRutina());
-                Debug.Log("¡Auch! Perdiste una vida.");
             }
         }
     }
 
+    // --- NUEVA FUNCIÓN ---
+    void GanarNivel()
+    {
+        Debug.Log("¡Nivel Completado!");
+        // Aquí podrías guardar el progreso si quisieras
+        SceneManager.LoadScene(nombreEscenaGanar);
+    }
+
+    // ... (El resto del código: InvencibilidadRutina, Morir, CambiarEscenaRutina sigue igual)
+    
     IEnumerator InvencibilidadRutina()
     {
         esInvencible = true;
-        // Aquí podrías hacer que el sprite parpadee para indicar inmunidad
         yield return new WaitForSeconds(tiempoInvencible);
         esInvencible = false;
     }
@@ -74,15 +111,12 @@ public class PlayerCollision : MonoBehaviour
     void Morir()
     {
         estaMuerto = true;
-        Debug.Log("¡Game Over! El jugador ha muerto.");
-
-        // Apagar Visual Scripting
+        
         if (TryGetComponent<ScriptMachine>(out ScriptMachine visualScript))
         {
             visualScript.enabled = false;
         }
 
-        // Frenar física
         Rigidbody2D rb = GetComponent<Rigidbody2D>();
         if (rb != null)
         {
@@ -90,7 +124,6 @@ public class PlayerCollision : MonoBehaviour
             rb.bodyType = RigidbodyType2D.Kinematic;
         }
 
-        // Animación de muerte
         if (animatorHijo != null)
         {
             animatorHijo.SetTrigger("isDead"); 
