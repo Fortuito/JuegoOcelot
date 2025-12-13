@@ -1,84 +1,107 @@
 using System.Collections;
 using UnityEngine;
-using UnityEngine.SceneManagement; // Necesario para cambiar de escena
-using Unity.VisualScripting; // Necesario para detener el movimiento visual
+using UnityEngine.SceneManagement;
+using Unity.VisualScripting;
 
 public class PlayerCollision : MonoBehaviour
 {
     [Header("Configuración")]
-    public float tiempoEsperaMuerte = 2f; // Tiempo que tarda la animación antes de cambiar escena
+    public float tiempoEsperaMuerte = 2f;
     public string nombreEscenaPerder = "LoseScene";
+    public float tiempoInvencible = 1.5f; // Tiempo que somos inmunes tras un golpe
 
-    private Animator animatorHijo; // Referencia al Animator del hijo
-    private bool estaMuerto = false; // Para evitar morir dos veces seguidas
+    private Animator animatorHijo;
+    private bool estaMuerto = false;
+    private bool esInvencible = false; // Para no recibir daño repetido al instante
+    private Life sistemaVidas; // Referencia al script de la UI
 
     void Start()
     {
-        // Buscamos el Animator en el objeto HIJO automáticamente al empezar
         animatorHijo = GetComponentInChildren<Animator>();
+        
+        // Buscamos automáticamente el script Life en la escena (está en el Canvas)
+        sistemaVidas = FindAnyObjectByType<Life>();
 
-        if (animatorHijo == null)
-        {
-            Debug.LogError("¡No encontré el Animator en los hijos! Revisa el objeto chaska.");
-        }
+        if (sistemaVidas == null) Debug.LogError("¡No encontré el script Life en la escena!");
     }
 
-    // Esta función detecta colisiones físicas (cuerpos sólidos)
     private void OnCollisionEnter2D(Collision2D collision)
     {
         if ((collision.gameObject.CompareTag("Enemy") || collision.gameObject.CompareTag("Spine")) && !estaMuerto)
         {
-            Morir();
+            RecibirGolpe();
         }
     }
 
-    // Opcional: Si tus enemigos son "Triggers" (fantasmas), usa esto también:
     private void OnTriggerEnter2D(Collider2D collision)
     {
         if ((collision.gameObject.CompareTag("Enemy") || collision.gameObject.CompareTag("Spine")) && !estaMuerto)
         {
-            Morir();
+            RecibirGolpe();
         }
+    }
+
+    void RecibirGolpe()
+    {
+        if (esInvencible) return;
+
+        if (sistemaVidas != null)
+        {
+            sistemaVidas.TakeDamage(1);
+            
+            if (sistemaVidas.currentLife <= 0)
+            {
+                Morir();
+            }
+            else
+            {
+                if (animatorHijo != null) animatorHijo.SetTrigger("isHurt"); 
+
+                StartCoroutine(InvencibilidadRutina());
+                Debug.Log("¡Auch! Perdiste una vida.");
+            }
+        }
+    }
+
+    IEnumerator InvencibilidadRutina()
+    {
+        esInvencible = true;
+        // Aquí podrías hacer que el sprite parpadee para indicar inmunidad
+        yield return new WaitForSeconds(tiempoInvencible);
+        esInvencible = false;
     }
 
     void Morir()
     {
         estaMuerto = true;
-        Debug.Log("¡El jugador ha muerto!");
+        Debug.Log("¡Game Over! El jugador ha muerto.");
 
-        // 1. Detener el movimiento del Visual Scripting
-        // Esto desactiva el componente ScriptMachine para que no puedas moverte mientras mueres
+        // Apagar Visual Scripting
         if (TryGetComponent<ScriptMachine>(out ScriptMachine visualScript))
         {
             visualScript.enabled = false;
         }
 
-        // 2. Detener la física (para que no siga resbalando)
+        // Frenar física
         Rigidbody2D rb = GetComponent<Rigidbody2D>();
         if (rb != null)
         {
-            rb.linearVelocity = Vector2.zero; // Frenar en seco
-            rb.bodyType = RigidbodyType2D.Kinematic; // Dejar de ser afectado por fuerzas
+            rb.linearVelocity = Vector2.zero;
+            rb.bodyType = RigidbodyType2D.Kinematic;
         }
 
-        // 3. Activar la animación
-        // Asegúrate que en tu Animator tengas un Trigger llamado "isDead"
+        // Animación de muerte
         if (animatorHijo != null)
         {
             animatorHijo.SetTrigger("isDead"); 
         }
 
-        // 4. Iniciar la cuenta atrás para cambiar de escena
         StartCoroutine(CambiarEscenaRutina());
     }
 
-    // Rutina de espera
     IEnumerator CambiarEscenaRutina()
     {
-        // Espera los segundos que configuraste
         yield return new WaitForSeconds(tiempoEsperaMuerte);
-
-        // Carga la escena
         SceneManager.LoadScene(nombreEscenaPerder);
     }
 }
