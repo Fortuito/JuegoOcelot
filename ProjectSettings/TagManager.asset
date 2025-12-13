@@ -6,6 +6,7 @@ TagManager:
   tags:
   - Fragment
   - Spine
+  - Enemy
   layers:
   - Default
   - TransparentFX
